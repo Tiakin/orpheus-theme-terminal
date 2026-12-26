@@ -1,197 +1,450 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Orpheus - Terminal</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&display=swap');
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Orpheus - Terminal</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&display=swap");
 
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
 
-    body {
-      font-family: 'Fira Code', 'Courier New', monospace;
-      background: transparent;
-      color: #33ff33;
-      overflow: hidden;
-    }
+      .line {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.7;
+      }
 
-    .container {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      padding: 14px 16px;
-      background: rgba(0, 8, 0, 0.92);
-      border: 1px solid rgba(51, 255, 51, 0.2);
-      border-radius: 0;
-      max-width: 460px;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-      position: relative;
-    }
+      .title-line {
+        font-weight: 600;
+        font-size: 13px;
+        color: #33ff33;
+        text-shadow: 0 0 4px rgba(51, 255, 51, 0.3);
+      }
 
-    .container.visible { opacity: 1; }
+      .artist-line {
+        font-size: 12px;
+        color: rgba(51, 255, 51, 0.65);
+      }
 
-    .ascii-art {
-      flex-shrink: 0;
-      font-size: 5px;
-      line-height: 4.6px;
-      letter-spacing: 0px;
-      color: #33ff33;
-      white-space: pre;
-      text-shadow: 0 0 2px rgba(51, 255, 51, 0.3);
-    }
+      .album-line {
+        font-size: 11px;
+        color: rgba(51, 255, 51, 0.35);
+      }
 
-    .info {
-      overflow: hidden;
-      flex: 1;
-      padding-top: 4px;
-    }
+      .cursor {
+        display: inline-block;
+        width: 7px;
+        height: 12px;
+        background: #33ff33;
+        animation: blink 1s step-end infinite;
+        vertical-align: middle;
+        margin-left: 3px;
+      }
 
-    .line {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      line-height: 1.7;
-    }
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0;
+        }
+      }
 
-    .title-line {
-      font-weight: 600;
-      font-size: 13px;
-      color: #33ff33;
-      text-shadow: 0 0 4px rgba(51, 255, 51, 0.3);
-    }
+      .hidden {
+        display: none;
+      }
 
-    .artist-line {
-      font-size: 12px;
-      color: rgba(51, 255, 51, 0.65);
-    }
+      .scanline {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 1px,
+          rgba(51, 255, 51, 0.015) 1px,
+          rgba(51, 255, 51, 0.015) 2px
+        );
+        pointer-events: none;
+      }
+      body {
+        font-family: "Fira Code", "Courier New", monospace;
+        background: transparent;
+        color: #33ff33;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .orpheus-stage {
+        width: 460px;
+        flex: none;
+        transform-origin: center;
+      }
+      .container {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 16px;
+        background: rgba(0, 8, 0, 0.92);
+        border: 1px solid rgba(51, 255, 51, 0.2);
+        border-radius: 0;
+        position: relative;
+        width: 100%;
+        max-width: none;
+        opacity: 0;
+        transform: none;
+        transition: background-color 0.5s ease;
+      }
+      .container.visible {
+        opacity: 1;
+        transform: none;
+      }
+      .info {
+        overflow: hidden;
+        padding-top: 4px;
+        min-width: 0;
+        flex: 1;
+      }
+      .title-window {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: clip;
+      }
+      .title-track {
+        display: inline-flex;
+        gap: 40px;
+        min-width: 100%;
+        vertical-align: top;
+      }
+      .title-track > span {
+        flex: none;
+      }
+      #titleClone {
+        display: none;
+      }
+      .is-overflowing #titleClone {
+        display: inline;
+      }
+      .is-overflowing .title-track {
+        animation: orpheus-marquee 10s linear infinite;
+      }
+      @keyframes orpheus-marquee {
+        0%,
+        15% {
+          transform: translateX(0);
+        }
+        85%,
+        100% {
+          transform: translateX(calc(-50% - 20px));
+        }
+      }
+      .orpheus-progress {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        margin-top: 5px;
+        color: #33ff33;
+        font: 10px/1.2 sans-serif;
+      }
+      .orpheus-time {
+        flex: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .orpheus-progress-bar {
+        flex: 1;
+        min-width: 0;
+        height: 5px;
+        background: rgba(128, 128, 128, 0.55);
+        overflow: hidden;
+      }
+      .orpheus-progress-fill {
+        height: 100%;
+        width: 0;
+        background: currentColor;
+        transition: width 0.25s linear;
+      }
 
-    .album-line {
-      font-size: 11px;
-      color: rgba(51, 255, 51, 0.35);
-    }
-
-    .cursor {
-      display: inline-block;
-      width: 7px;
-      height: 12px;
-      background: #33ff33;
-      animation: blink 1s step-end infinite;
-      vertical-align: middle;
-      margin-left: 3px;
-    }
-
-    @keyframes blink {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0; }
-    }
-
-    .hidden { display: none; }
-
-    .scanline {
-      position: absolute;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 1px,
-        rgba(51, 255, 51, 0.015) 1px,
-        rgba(51, 255, 51, 0.015) 2px
-      );
-      pointer-events: none;
-    }
-  </style>
-</head>
-<body>
-  <div class="container" id="container">
-    <div class="ascii-art" id="asciiArt"></div>
-    <div class="info">
-      <div class="line title-line"><span id="title">-</span><span class="cursor"></span></div>
-      <div class="line artist-line" id="artist">-</div>
-      <div class="line album-line" id="album-line"><span id="album"></span></div>
+      .title-window {
+        display: inline-block;
+        max-width: calc(100% - 12px);
+      }
+      .ascii-art {
+        flex-shrink: 0;
+        color: #33ff33;
+        white-space: pre;
+        text-shadow: 0 0 2px rgba(51, 255, 51, 0.3);
+        width: 120px;
+        height: 120px;
+        font-size: 5px;
+        line-height: 5px;
+        letter-spacing: calc(3px - 1ch);
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="orpheus-stage" id="stage">
+      <div class="container" id="container">
+        <div class="ascii-art" id="asciiArt"></div>
+        <div class="info">
+          <div class="line title-line">
+            <span class="title-window" id="titleWindow"
+              ><span class="title-track"
+                ><span id="title"></span
+                ><span id="titleClone" aria-hidden="true"></span></span></span
+            ><span class="cursor"></span>
+          </div>
+          <div class="line artist-line" id="artist">-</div>
+          <div class="line album-line" id="album-line">
+            <span id="album"></span>
+          </div>
+          <div class="orpheus-progress">
+            <span class="orpheus-time" id="elapsed">0:00</span>
+            <div
+              class="orpheus-progress-bar"
+              role="progressbar"
+              aria-label="Playback progress"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <div class="orpheus-progress-fill" id="progressFill"></div>
+            </div>
+            <span class="orpheus-time" id="duration">0:00</span>
+          </div>
+        </div>
+        <div class="scanline"></div>
+      </div>
     </div>
-    <div class="scanline"></div>
-  </div>
+    <script>
+      const stage = document.getElementById("stage");
+      const container = document.getElementById("container");
+      const title = document.getElementById("title");
+      const titleClone = document.getElementById("titleClone");
+      const titleWindow = document.getElementById("titleWindow");
+      const artist = document.getElementById("artist");
+      const elapsed = document.getElementById("elapsed");
+      const duration = document.getElementById("duration");
+      const progressFill = document.getElementById("progressFill");
+      const progressBar = document.querySelector(".orpheus-progress-bar");
+      const asciiArt = document.getElementById("asciiArt");
 
-  <script>
-    const container = document.getElementById('container');
-    const asciiArt = document.getElementById('asciiArt');
-    const title = document.getElementById('title');
-    const artist = document.getElementById('artist');
-    const album = document.getElementById('album');
-    const albumLine = document.getElementById('album-line');
-    let currentTrack = null;
+      const album = document.getElementById("album");
+      const albumLine = document.getElementById("album-line");
+      const lifecycleTarget = container;
+      let currentCover = null;
+      let hasData = false;
+      let startPending = false;
+      let lifecycleAnimation = null;
 
-    // Character aspect ratio compensation: monospace chars are ~2x taller than wide
-    // So we use double width to get a square-looking output
-    const ASCII_CHARS = ' .:-=+*#%@';
-    // Fira Code char aspect ratio ~0.6 (w/h), so width = height / 0.6 for square output
-    const ASCII_HEIGHT = 24;
-    const ASCII_WIDTH = Math.round(ASCII_HEIGHT / 0.6);
+      function fitStage() {
+        const scale = Math.max(
+          0,
+          Math.min(
+            1,
+            (window.innerWidth - 24) / stage.offsetWidth,
+            (window.innerHeight - 24) / stage.offsetHeight,
+          ),
+        );
+        stage.style.transform = `scale(${scale})`;
+        updateTitleAnimation();
+      }
 
-    function imageToAscii(imgSrc) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-          canvas.width = ASCII_WIDTH;
-          canvas.height = ASCII_HEIGHT;
-          ctx.drawImage(img, 0, 0, ASCII_WIDTH, ASCII_HEIGHT);
+      function updateTitleAnimation() {
+        titleWindow.classList.toggle(
+          "is-overflowing",
+          title.scrollWidth > titleWindow.clientWidth,
+        );
+      }
+
+      function cancelLifecycle() {
+        if (lifecycleAnimation) lifecycleAnimation.cancel();
+        lifecycleAnimation = null;
+      }
+
+      function startAnimation() {
+        startPending = false;
+        cancelLifecycle();
+        lifecycleAnimation = lifecycleTarget.animate(
+          [
+            { opacity: 0, clipPath: "inset(48% 0)" },
+            { opacity: 1, clipPath: "inset(0)" },
+          ],
+          { duration: 450, easing: "ease-out" },
+        );
+        return lifecycleAnimation.finished.catch((error) => {
+          if (error.name !== "AbortError") throw error;
+        });
+      }
+
+      window.addEventListener("orpheus:start", (event) => {
+        event.preventDefault();
+        cancelLifecycle();
+        if (hasData) {
+          const finished = startAnimation();
+          event.detail?.waitUntil?.(finished);
+        } else {
+          startPending = true;
+        }
+      });
+
+      window.addEventListener("orpheus:stop", (event) => {
+        event.preventDefault();
+        startPending = false;
+        cancelLifecycle();
+        if (!hasData) return;
+        const exit = lifecycleTarget.animate(
+          [
+            { opacity: 1, clipPath: "inset(0)" },
+            { opacity: 1, clipPath: "inset(48% 0)", offset: 0.7 },
+            { opacity: 0, clipPath: "inset(50% 0)" },
+          ],
+          { duration: 500, easing: "ease-in-out", fill: "forwards" },
+        );
+        lifecycleAnimation = exit;
+
+        const finished = exit.finished;
+
+        const completion = finished.catch((error) => {
+          if (error.name !== "AbortError")
+            console.error("Lifecycle animation failed:", error);
+        });
+        event.detail?.waitUntil?.(completion);
+      });
+
+      function formatTime(value) {
+        const number = Number(value);
+        const seconds = Number.isFinite(number)
+          ? Math.max(0, Math.floor(number))
+          : 0;
+        return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+      }
+
+      function updateArtwork(url) {
+        if (url === currentCover) return;
+        currentCover = url;
+        asciiArt.textContent = "";
+        if (!url) {
+          asciiArt.classList.add("hidden");
+          return;
+        }
+        const image = new Image();
+        image.crossOrigin = "anonymous";
+        image.onload = () => {
+          if (currentCover !== url) return;
           try {
-            const data = ctx.getImageData(0, 0, ASCII_WIDTH, ASCII_HEIGHT).data;
-            let ascii = '';
-            for (let y = 0; y < ASCII_HEIGHT; y++) {
-              for (let x = 0; x < ASCII_WIDTH; x++) {
-                const i = (y * ASCII_WIDTH + x) * 4;
-                const brightness = (data[i] * 0.299 + data[i+1] * 0.587 + data[i+2] * 0.114) / 255;
-                const charIndex = Math.floor(brightness * (ASCII_CHARS.length - 1));
-                ascii += ASCII_CHARS[charIndex];
+            const canvas = document.createElement("canvas");
+            canvas.width = 40;
+            canvas.height = 24;
+            const context = canvas.getContext("2d");
+            context.drawImage(image, 0, 0, 40, 24);
+            const pixels = context.getImageData(0, 0, 40, 24).data;
+            const chars = " .:-=+*#%@";
+            const lines = [];
+            for (let y = 0; y < 24; y++) {
+              let line = "";
+              for (let x = 0; x < 40; x++) {
+                const i = (y * 40 + x) * 4;
+                const brightness =
+                  (pixels[i] * 0.299 +
+                    pixels[i + 1] * 0.587 +
+                    pixels[i + 2] * 0.114) /
+                  255;
+                line += chars[Math.floor(brightness * (chars.length - 1))];
               }
-              ascii += '\n';
+              lines.push(line);
             }
-            resolve(ascii);
-          } catch {
-            resolve('');
+            asciiArt.textContent = lines.join("\n");
+            asciiArt.classList.remove("hidden");
+            fitStage();
+          } catch (error) {
+            console.error("Failed to render ASCII cover:", error);
           }
         };
-        img.onerror = () => resolve('');
-        img.src = imgSrc;
-      });
-    }
-
-    async function updateUI(data) {
-      if (!data) { container.classList.remove('visible'); return; }
-      const trackChanged = !currentTrack || currentTrack.title !== data.title || currentTrack.artist !== data.artist;
-      currentTrack = data;
-      title.textContent = data.title || '-';
-      artist.textContent = data.artist || '-';
-      if (data.album) { album.textContent = data.album; albumLine.classList.remove('hidden'); }
-      else { albumLine.classList.add('hidden'); }
-      if (data.coverUrl && trackChanged) {
-        const ascii = await imageToAscii(data.coverUrl);
-        if (ascii) {
-          asciiArt.textContent = ascii;
-          asciiArt.classList.remove('hidden');
-        } else {
-          asciiArt.classList.add('hidden');
-        }
-      } else if (!data.coverUrl) {
-        asciiArt.classList.add('hidden');
+        image.onerror = () => console.error("Failed to load album cover:", url);
+        image.src = url;
       }
-      container.classList.add('visible');
-    }
 
-    function connectSSE() {
-      const es = new EventSource('/api/stream');
-      es.addEventListener('track', (e) => { try { updateUI(JSON.parse(e.data)); } catch {} });
-      es.onerror = () => { es.close(); setTimeout(connectSSE, 2000); };
-    }
+      function updateUI(data) {
+        if (!data || !data.title) {
+          hasData = false;
+          container.classList.remove("visible");
 
-    fetch('/api/now-playing').then(r => r.json()).then(updateUI).catch(console.error);
-    connectSSE();
-  </script>
-</body>
+          return;
+        }
+        hasData = true;
+        title.textContent = data.title;
+        titleClone.textContent = data.title;
+        artist.textContent = data.artist || "Unknown Artist";
+        album.textContent = data.album || "";
+        albumLine.classList.toggle("hidden", !data.album);
+        updateArtwork(data.coverUrl || "");
+
+        const total = Number(data.duration);
+        const position = Number(data.elapsedTime);
+        const progress =
+          Number.isFinite(total) && total > 0 && Number.isFinite(position)
+            ? Math.max(0, Math.min(1, position / total))
+            : 0;
+        elapsed.textContent = formatTime(position);
+        duration.textContent = formatTime(total);
+        progressFill.style.width = `${progress * 100}%`;
+        progressBar.setAttribute(
+          "aria-valuenow",
+          String(Math.round(progress * 100)),
+        );
+        container.classList.add("visible");
+        if (startPending) startAnimation();
+        requestAnimationFrame(fitStage);
+      }
+
+      let receivedTrack = false;
+      function connectSSE() {
+        const stream = new EventSource("/api/stream");
+        stream.addEventListener("track", (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            receivedTrack = true;
+            updateUI(data);
+          } catch (error) {
+            console.error("Failed to process track data:", error);
+          }
+        });
+        stream.onerror = () => {
+          stream.close();
+          setTimeout(connectSSE, 2000);
+        };
+      }
+
+      fetch("/api/now-playing")
+        .then((response) => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return response.json();
+        })
+        .then((data) => {
+          if (!receivedTrack) updateUI(data);
+        })
+        .catch((error) =>
+          console.error("Failed to load current track:", error),
+        );
+      window.addEventListener("resize", fitStage);
+      if (document.fonts) document.fonts.ready.then(fitStage);
+      fitStage();
+      connectSSE();
+    </script>
+  </body>
 </html>

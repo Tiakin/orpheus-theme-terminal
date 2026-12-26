@@ -11,13 +11,6 @@ A retro terminal/hacker-style theme for [Orpheus](https://github.com/collectif-p
 - Scanline overlay
 - Status bar with play/pause state and random PID
 
-## Installation
-
-```bash
-orpheus add @littlemorphee/orpheus-theme-terminal
-orpheus use @littlemorphee/orpheus-theme-terminal
-```
-
 ## License
 
 MIT
