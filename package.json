@@ -1,11 +1,13 @@
 {
-  "name": "orpheus-theme-terminal",
-  "version": "1.1.0",
+  "name": "Terminal",
+  "version": "1.1.1",
   "description": "Retro terminal/hacker theme for Orpheus",
-  "author": "littlemorphee",
+  "author": "littlemorphee & Tiakin",
   "license": "MIT",
-  "orpheus": {
-    "displayName": "Terminal",
-    "author": "littlemorphee"
-  }
+  "keywords": [
+    "terminal",
+    "hacker",
+    "retro",
+    "monospace"
+  ]
 }

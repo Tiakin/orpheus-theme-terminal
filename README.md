@@ -6,10 +6,10 @@ A retro terminal/hacker-style theme for [Orpheus](https://github.com/collectif-p
 
 - Green-on-black monospace aesthetic
 - Fira Code font
-- Fake terminal prompt with blinking cursor
-- Album art rendered with grayscale + pixelated filter
+- Blinking cursor and character-by-character scrolling for long titles
+- Square album art rendered as ASCII
 - Scanline overlay
-- Status bar with play/pause state and random PID
+- Segmented playback progress bar with elapsed and total time
 
 ## License
 

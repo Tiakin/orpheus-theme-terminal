@@ -21,8 +21,11 @@
       }
 
       .title-line {
+        display: flex;
+        align-items: center;
         font-weight: 600;
         font-size: 13px;
+        font-variant-ligatures: none;
         color: #33ff33;
         text-shadow: 0 0 4px rgba(51, 255, 51, 0.3);
       }
@@ -38,12 +41,11 @@
       }
 
       .cursor {
-        display: inline-block;
-        width: 7px;
-        height: 12px;
+        flex: none;
+        width: 0.55em;
+        height: 1em;
         background: #33ff33;
         animation: blink 1s step-end infinite;
-        vertical-align: middle;
         margin-left: 3px;
       }
 
@@ -94,7 +96,7 @@
       }
       .container {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         gap: 12px;
         padding: 14px 16px;
         background: rgba(0, 8, 0, 0.92);
@@ -113,7 +115,6 @@
       }
       .info {
         overflow: hidden;
-        padding-top: 4px;
         min-width: 0;
         flex: 1;
       }
@@ -125,7 +126,7 @@
       }
       .title-track {
         display: inline-flex;
-        gap: 40px;
+        gap: 4ch;
         min-width: 100%;
         vertical-align: top;
       }
@@ -139,7 +140,7 @@
         display: inline;
       }
       .is-overflowing .title-track {
-        animation: orpheus-marquee 10s linear infinite;
+        animation: orpheus-marquee 10s steps(var(--marquee-steps), end) infinite;
       }
       @keyframes orpheus-marquee {
         0%,
@@ -148,17 +149,20 @@
         }
         85%,
         100% {
-          transform: translateX(calc(-50% - 20px));
+          transform: translateX(calc(-50% - 2ch));
         }
       }
       .orpheus-progress {
         display: flex;
         align-items: center;
-        gap: 4px;
+        gap: 6px;
         min-width: 0;
         margin-top: 5px;
         color: #33ff33;
-        font: 10px/1.2 sans-serif;
+        font:
+          10px/1.2 "Fira Code",
+          "Courier New",
+          monospace;
       }
       .orpheus-time {
         flex: none;
@@ -167,19 +171,27 @@
       .orpheus-progress-bar {
         flex: 1;
         min-width: 0;
-        height: 5px;
-        background: rgba(128, 128, 128, 0.55);
+        height: 9px;
+        padding: 1px;
+        border: 1px solid rgba(51, 255, 51, 0.5);
+        background: rgba(0, 30, 0, 0.8);
         overflow: hidden;
       }
       .orpheus-progress-fill {
         height: 100%;
         width: 0;
-        background: currentColor;
+        background: repeating-linear-gradient(
+          90deg,
+          #33ff33 0 5px,
+          #147a14 5px 7px
+        );
+        box-shadow: 0 0 5px rgba(51, 255, 51, 0.5);
         transition: width 0.25s linear;
       }
 
       .title-window {
-        display: inline-block;
+        display: block;
+        flex: 0 1 auto;
         max-width: calc(100% - 12px);
       }
       .ascii-art {
@@ -246,6 +258,7 @@
       const album = document.getElementById("album");
       const albumLine = document.getElementById("album-line");
       const lifecycleTarget = container;
+      const textMeasure = document.createElement("canvas").getContext("2d");
       let currentCover = null;
       let hasData = false;
       let startPending = false;
@@ -265,6 +278,14 @@
       }
 
       function updateTitleAnimation() {
+        const titleStyle = getComputedStyle(title);
+        textMeasure.font = `${titleStyle.fontStyle} ${titleStyle.fontWeight} ${titleStyle.fontSize} ${titleStyle.fontFamily}`;
+        const characterWidth = textMeasure.measureText("0").width;
+        const steps = Math.max(
+          1,
+          Math.round(title.scrollWidth / characterWidth) + 4,
+        );
+        titleWindow.style.setProperty("--marquee-steps", steps);
         titleWindow.classList.toggle(
           "is-overflowing",
           title.scrollWidth > titleWindow.clientWidth,
